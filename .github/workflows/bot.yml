@@ -1,0 +1,43 @@
+name: Telegram Bot Job
+
+on:
+  schedule:
+    # Запуск каждые 3 часа (время в UTC! 3:00 UTC = 6:00 МСК)
+    - cron: '0 3,6,9,12,15 * * *'
+  workflow_dispatch: # Позволяет запустить вручную кнопкой
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Разрешаем сохранять обновленный файл seen_vacancies.json
+
+    steps:
+      - name: Копируем код
+        uses: actions/checkout@v4
+
+      - name: Устанавливаем Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Устанавливаем библиотеки (aiogram, playwright, браузер)
+        run: |
+          python -m pip install --upgrade pip
+          pip install aiogram playwright
+          playwright install --with-deps chromium
+
+      - name: Запускаем бота
+        env:
+          # Эти секреты мы сейчас добавим в настройках GitHub
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+        run: python bot.py
+
+      - name: Сохраняем список отправленных вакансий (чтобы не было повторов)
+        run: |
+          git config --global user.name 'GitHub Action'
+          git config --global user.email 'action@github.com'
+          git add seen_vacancies.json
+          git commit -m "Автосохранение списка вакансий" || exit 0
+          git push
