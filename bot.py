@@ -10,9 +10,12 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.types import FSInputFile
 
-# На GitHub Actions эти переменные подтянутся из секретов репозитория
-BOT_TOKEN = os.environ.get("9235980172:AAHqWF4v9cAKyCXTrWTsExTyIFgSA-Y2GjQ")
-CHANNEL_ID = os.environ.get("CHANNEL_ID", "-1003893782273")
+# =====================================================================
+# ⚠️ НАСТРОЙКИ (ВПИШИ СВОИ ДАННЫЕ В КАВЫЧКАХ!)
+# =====================================================================
+BOT_TOKEN = "9235980172:AAHqWF4v9cAKyCXTrWTsExTyIFgSA-Y2GjQ"
+CHANNEL_ID = "-1003893782273"  # Обязательно с минусом в начале!
+# =====================================================================
 
 SEEN_FILE = "seen_vacancies.json"
 
@@ -109,7 +112,6 @@ async def generate_vacancy_image(page, details, index):
     return image_path
 
 async def main():
-    # Проверка времени по Москве
     moscow_tz = ZoneInfo("Europe/Moscow")
     now = datetime.now(moscow_tz)
     if not (6 <= now.hour < 17):
@@ -164,8 +166,9 @@ async def main():
                 await bot.send_photo(chat_id=CHANNEL_ID, photo=photo, caption=message_text)
                 if os.path.exists(image_path): os.remove(image_path)
                 if os.path.exists(f"card_{idx}.html"): os.remove(f"card_{idx}.html")
+                print(f"Отправлено: {details['title']}")
             except Exception as e:
-                print(f"Ошибка: {e}")
+                print(f"Ошибка отправки: {e}")
 
         await save_seen_vacancies(seen_ids)
         await browser.close()
