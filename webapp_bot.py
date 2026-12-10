@@ -13,17 +13,13 @@ from urllib.parse import quote
 # =====================================================================
 BOT_TOKEN = "9235980172:AAHqWF4v9cAKyCXTrWTsExTyIFgSA-Y2GjQ"
 WEB_APP_URL = "https://vakansii-bot.pages.dev/" 
-
-# ID твоего канала с вакансиями (обязательно с минусом!)
 CHANNEL_ID = "-1003893782273" 
-# Ссылка на твой канал (для кнопки "Подписаться" - вставь свою!)
-CHANNEL_LINK = "https://t.me/vakansiidoma" 
+CHANNEL_LINK = "https://t.me/vakansiidoma" # Твоя ссылка на канал
 # =====================================================================
 
 bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
 
-# --- ФУНКЦИЯ ПРОВЕРКИ ПОДПИСКИ ---
 async def is_subscribed(user_id: int) -> bool:
     try:
         member = await bot.get_chat_member(chat_id=CHANNEL_ID, user_id=user_id)
@@ -38,7 +34,8 @@ def get_main_keyboard():
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="⚙️ Настроить и искать", web_app=web_app)],
-            [KeyboardButton(text="🛠 Техподдержка", url="https://t.me/harley_174")] # Твоя кнопка ТП
+            # ВОТ ОНА, КНОПКА ТЕХПОДДЕРЖКИ!
+            [KeyboardButton(text="🛠 Техподдержка", url="https://t.me/harley_174")]
         ],
         resize_keyboard=True 
     )
@@ -49,7 +46,6 @@ def get_subscribe_keyboard():
         [InlineKeyboardButton(text="✅ Я подписался", callback_data="check_sub")]
     ])
 
-# --- КОМАНДА /start ---
 @dp.message(Command("start"))
 async def start_cmd(message: types.Message):
     if not await is_subscribed(message.from_user.id):
@@ -66,7 +62,6 @@ async def start_cmd(message: types.Message):
         reply_markup=get_main_keyboard()
     )
 
-# --- КНОПКА "Я ПОДПИСАЛСЯ" ---
 @dp.callback_query(F.data == "check_sub")
 async def check_sub_callback(callback: types.CallbackQuery):
     if await is_subscribed(callback.from_user.id):
@@ -78,20 +73,26 @@ async def check_sub_callback(callback: types.CallbackQuery):
     else:
         await callback.answer("❌ Ты еще не подписался на канал!", show_alert=True)
 
-# --- ФУНКЦИЯ ПОИСКА ВАКАНСИЙ ---
-async def search_hh(query, city, salary, limit=3):
+# --- ПОИСК ВАКАНСИЙ ---
+async def search_hh(query, city, salary, format_val, experience, limit=3):
     results = []
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         page = await browser.new_page()
         
-        search_text = f"{query} {city}" if "удален" not in city.lower() else query
-        
-        # only_with_salary=true — ищем ТОЛЬКО вакансии с указанной ЗП
+        search_text = query
+        if city.strip():
+            search_text += f" {city}"
+            
         url = f"https://hh.ru/search/vacancy?text={quote(search_text)}&area=113&order_by=publication_time&only_with_salary=true"
         
-        if "удален" in city.lower():
+        if format_val == "remote":
             url += "&schedule=remote"
+        elif format_val == "office":
+            url += "&schedule=fullDay"
+            
+        if experience and experience != "any":
+            url += f"&experience={experience}"
         
         try:
             await page.goto(url, wait_until="domcontentloaded", timeout=30000)
@@ -126,7 +127,6 @@ async def search_hh(query, city, salary, limit=3):
         await browser.close()
     return results
 
-# --- ПРИЕМ ДАННЫХ ИЗ ПРИЛОЖЕНИЯ ---
 @dp.message(F.web_app_data)
 async def web_app_handler(message: types.Message):
     if not await is_subscribed(message.from_user.id):
@@ -138,18 +138,19 @@ async def web_app_handler(message: types.Message):
 
     data = json.loads(message.web_app_data.data)
     query = data.get('query', 'Разработчик')
-    city = data.get('city', 'Удаленно')
+    city = data.get('city', '')
     salary = data.get('salary', '100000')
+    format_val = data.get('format', 'any')
+    experience = data.get('experience', 'any')
     
-    # Лимит для бесплатной версии - 3 вакансии
     limit = 3 
     
-    wait_msg = await message.answer(f"⏳ Ищу вакансии «{query}» ({city}) с зарплатой...\nЭто займет около 10-15 секунд.")
+    wait_msg = await message.answer(f"⏳ Ищу вакансии «{query}»...\nЭто займет около 10-15 секунд.")
 
-    vacancies = await search_hh(query, city, salary, limit)
+    vacancies = await search_hh(query, city, salary, format_val, experience, limit)
 
     if not vacancies:
-        await wait_msg.edit_text("😔 К сожалению, вакансий с указанной ЗП по твоим фильтрам не нашлось. Попробуй изменить запрос или город.")
+        await wait_msg.edit_text("😔 К сожалению, по твоим фильтрам ничего не нашлось. Попробуй изменить запрос.")
         return
 
     await wait_msg.edit_text(f"✅ Вот {len(vacancies)} лучших вакансий для тебя:")
@@ -164,7 +165,6 @@ async def web_app_handler(message: types.Message):
         await message.answer(text, disable_web_page_preview=True)
         await asyncio.sleep(0.5)
 
-    # --- УВЕДОМЛЕНИЕ О ПРЕМИУМЕ (Появляется после 3 вакансий) ---
     premium_kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="💎 Купить Premium (10 вакансий в день)", callback_data="buy_premium")]
     ])

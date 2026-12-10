@@ -23,7 +23,7 @@
             padding: 15px;
         }
         .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        input[type="text"], input[type="number"] {
+        input[type="text"], input[type="number"], select {
             width: 100%;
             padding: 10px;
             border-radius: 8px;
@@ -32,6 +32,23 @@
             color: var(--tg-theme-text-color, #000);
             box-sizing: border-box;
             font-size: 16px;
+            margin-top: 5px;
+        }
+        .format-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .format-btn {
+            background-color: var(--tg-theme-bg-color, #fff);
+            border: 1px solid var(--tg-theme-hint-color, #ccc);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .format-btn.active {
+            background-color: var(--tg-theme-button-color, #007aff);
+            color: var(--tg-theme-button-text-color, #fff);
+            border-color: var(--tg-theme-button-color, #007aff);
         }
         .main-btn {
             background-color: var(--tg-theme-button-color, #007aff);
@@ -57,8 +74,28 @@
     </div>
 
     <div class="card">
-        <div class="row"><span>📍 Город (или "Удаленно"):</span></div>
-        <input type="text" id="cityInput" placeholder="Например: Москва" value="Удаленно">
+        <div class="row"><span>📍 Город (оставь пустым для всей РФ):</span></div>
+        <input type="text" id="cityInput" placeholder="Например: Москва">
+    </div>
+
+    <div class="card">
+        <div class="row"><span>💻 Формат работы:</span></div>
+        <div class="format-grid">
+            <div class="format-btn active" data-value="any" onclick="selectFormat(this)">Любой</div>
+            <div class="format-btn" data-value="remote" onclick="selectFormat(this)">Удаленно</div>
+            <div class="format-btn" data-value="office" onclick="selectFormat(this)">Офис</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="row"><span>💼 Опыт работы:</span></div>
+        <select id="experienceSelect">
+            <option value="any">Не имеет значения</option>
+            <option value="noExperience">Нет опыта (студенты)</option>
+            <option value="between1And3">От 1 до 3 лет</option>
+            <option value="between3And6">От 3 до 6 лет</option>
+            <option value="moreThan6">Более 6 лет</option>
+        </select>
     </div>
 
     <div class="card">
@@ -73,17 +110,26 @@
     <button class="main-btn" onclick="saveSettings()">Найти вакансии</button>
 
     <script>
+        function selectFormat(element) {
+            document.querySelectorAll('.format-btn').forEach(btn => btn.classList.remove('active'));
+            element.classList.add('active');
+        }
+
         function saveSettings() {
             const tg = window.Telegram.WebApp;
             
             const salary = document.getElementById('salaryInput').value;
             const query = document.getElementById('queryInput').value;
             const city = document.getElementById('cityInput').value;
+            const format = document.querySelector('.format-btn.active').getAttribute('data-value');
+            const experience = document.getElementById('experienceSelect').value;
 
             const data = {
                 salary: salary,
                 city: city,
-                query: query
+                query: query,
+                format: format,
+                experience: experience
             };
 
             tg.sendData(JSON.stringify(data));
