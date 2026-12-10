@@ -23,7 +23,7 @@
             padding: 15px;
         }
         .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        input[type="text"], input[type="number"], select {
+        input[type="text"], input[type="number"] {
             width: 100%;
             padding: 10px;
             border-radius: 8px;
@@ -32,21 +32,6 @@
             color: var(--tg-theme-text-color, #000);
             box-sizing: border-box;
             font-size: 16px;
-        }
-        .city-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .city-btn {
-            background-color: var(--tg-theme-bg-color, #fff);
-            border: 1px solid var(--tg-theme-hint-color, #ccc);
-            padding: 10px;
-            border-radius: 8px;
-            text-align: center;
-            font-weight: 500;
-            cursor: pointer;
-        }
-        .city-btn.active {
-            background-color: var(--tg-theme-button-color, #007aff);
-            color: var(--tg-theme-button-text-color, #fff);
-            border-color: var(--tg-theme-button-color, #007aff);
         }
         .main-btn {
             background-color: var(--tg-theme-button-color, #007aff);
@@ -60,7 +45,6 @@
             margin-top: 10px;
         }
         input[type=range] { width: 100%; }
-        #otherCityContainer { display: none; margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -73,6 +57,11 @@
     </div>
 
     <div class="card">
+        <div class="row"><span>📍 Город (или "Удаленно"):</span></div>
+        <input type="text" id="cityInput" placeholder="Например: Москва" value="Удаленно">
+    </div>
+
+    <div class="card">
         <div class="row">
             <span>💰 Зарплата от (₽):</span>
             <input type="number" id="salaryInput" value="100000" style="width: 120px; text-align: right;" oninput="document.getElementById('salarySlider').value = this.value">
@@ -81,57 +70,19 @@
                oninput="document.getElementById('salaryInput').value = this.value">
     </div>
 
-    <div class="card">
-        <div class="row"><span>📍 Город:</span></div>
-        <div class="city-grid">
-            <div class="city-btn active" onclick="selectCity(this)">Удаленно</div>
-            <div class="city-btn" onclick="selectCity(this)">Москва</div>
-            <div class="city-btn" onclick="selectCity(this)">СПб</div>
-            <div class="city-btn" onclick="selectCity(this)">Другой</div>
-        </div>
-        <!-- Скрытый список для выбора другого города -->
-        <div id="otherCityContainer">
-            <select id="otherCitySelect">
-                <option value="Екатеринбург">Екатеринбург</option>
-                <option value="Казань">Казань</option>
-                <option value="Новосибирск">Новосибирск</option>
-                <option value="Краснодар">Краснодар</option>
-                <option value="Нижний Новгород">Нижний Новгород</option>
-            </select>
-        </div>
-    </div>
-
     <button class="main-btn" onclick="saveSettings()">Найти вакансии</button>
 
     <script>
-        function selectCity(element) {
-            document.querySelectorAll('.city-btn').forEach(btn => btn.classList.remove('active'));
-            element.classList.add('active');
-            
-            // Показываем/скрываем список городов
-            const otherContainer = document.getElementById('otherCityContainer');
-            if (element.innerText === 'Другой') {
-                otherContainer.style.display = 'block';
-            } else {
-                otherContainer.style.display = 'none';
-            }
-        }
-
         function saveSettings() {
             const tg = window.Telegram.WebApp;
             
             const salary = document.getElementById('salaryInput').value;
             const query = document.getElementById('queryInput').value;
-            const activeCity = document.querySelector('.city-btn.active').innerText;
-            
-            let finalCity = activeCity;
-            if (activeCity === 'Другой') {
-                finalCity = document.getElementById('otherCitySelect').value;
-            }
+            const city = document.getElementById('cityInput').value;
 
             const data = {
                 salary: salary,
-                city: finalCity,
+                city: city,
                 query: query
             };
 
