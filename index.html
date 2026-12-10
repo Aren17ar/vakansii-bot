@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Охотник за вакансиями</title>
+    <!-- Подключаем скрипт Telegram Mini Apps -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        /* Базовые цвета, которые подстраиваются под тему телефона пользователя */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .card {
+            background-color: var(--tg-theme-secondary-bg-color, #f1f1f1);
+            border-radius: 15px;
+            padding: 20px;
+        }
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        /* Красивые кнопки-плитки для городов */
+        .city-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .city-btn {
+            background-color: var(--tg-theme-bg-color, #fff);
+            border: 1px solid var(--tg-theme-hint-color, #ccc);
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .city-btn.active {
+            background-color: var(--tg-theme-button-color, #007aff);
+            color: var(--tg-theme-button-text-color, #fff);
+            border-color: var(--tg-theme-button-color, #007aff);
+        }
+        /* Главная кнопка */
+        .main-btn {
+            background-color: var(--tg-theme-button-color, #007aff);
+            color: var(--tg-theme-button-text-color, #fff);
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        /* Слайдер */
+        input[type=range] {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>⚙️ Настройка вакансий</h1>
+    
+    <div class="card">
+        <div class="row">
+            <span>💰 Зарплата от:</span>
+            <strong id="salaryValue">100 000 ₽</strong>
+        </div>
+        <input type="range" min="30000" max="300000" step="10000" value="100000" id="salarySlider" oninput="document.getElementById('salaryValue').innerText = this.value + ' ₽'">
+    </div>
+
+    <div class="card">
+        <div class="row">
+            <span>📍 Город:</span>
+        </div>
+        <div class="city-grid">
+            <div class="city-btn active" onclick="selectCity(this)">Удаленно</div>
+            <div class="city-btn" onclick="selectCity(this)">Москва</div>
+            <div class="city-btn" onclick="selectCity(this)">Санкт-Петербург</div>
+            <div class="city-btn" onclick="selectCity(this)">Другой</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="row">
+            <span>💼 Опыт работы:</span>
+            <select id="experience" style="padding: 5px; border-radius: 5px;">
+                <option value="noExperience">Нет опыта</option>
+                <option value="between1And3">От 1 до 3 лет</option>
+                <option value="moreThan6">Более 6 лет</option>
+            </select>
+        </div>
+    </div>
+
+    <button class="main-btn" onclick="saveSettings()">Сохранить настройки</button>
+
+    <script>
+        // Логика кнопок
+        function selectCity(element) {
+            document.querySelectorAll('.city-btn').forEach(btn => btn.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        // Функция, которая отправит данные боту
+        function saveSettings() {
+            // Инициализируем Telegram Web App
+            const tg = window.Telegram.WebApp;
+            
+            const salary = document.getElementById('salarySlider').value;
+            const experience = document.getElementById('experience').value;
+            const city = document.querySelector('.city-btn.active').innerText;
+
+            // Формируем данные для отправки
+            const data = {
+                salary: salary,
+                city: city,
+                experience: experience
+            };
+
+            // Отправляем данные боту и закрываем приложение
+            tg.sendData(JSON.stringify(data));
+            tg.close();
+        }
+    </script>
+</body>
+</html>
