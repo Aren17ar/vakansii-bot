@@ -27,7 +27,7 @@ from yookassa import Configuration, Payment
 # =====================================================================
 # ⚠️ НАСТРОЙКИ БОТА
 # =====================================================================
-BOT_TOKEN = "9235980172:AAHqWF4v9cAKyCXTrWTsExTyIfgSA-Y2GJqQ"
+BOT_TOKEN = "9235980172:AAHqWF4v9cAKyCXTrWTsExTyIFgSA-Y2GjQ"
 WEB_APP_URL = "https://vakansii-bot.pages.dev/"
 CHANNEL_ID = "-1003893782273"
 CHANNEL_LINK = "https://t.me/vakansiidoma"
