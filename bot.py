@@ -2,7 +2,6 @@ import asyncio
 import json
 import os
 import random
-import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from playwright.async_api import async_playwright
@@ -19,6 +18,9 @@ CHANNEL_ID = "-1003893782273"
 # =====================================================================
 
 SEEN_FILE = "seen_vacancies.json"
+
+# 🏷️ Брендовый хэштег — всегда в каждом посте
+BRAND_HASHTAG = "#vakansiidoma"
 
 SEARCH_URLS = [
     "https://hh.ru/search/vacancy?schedule=remote&area=113&experience=noExperience&order_by=publication_time&only_with_salary=true",
@@ -62,8 +64,8 @@ TOPIC_HASHTAGS = {
 
 
 def build_hashtags(details):
-    """Собирает 7–10 хэштегов под конкретную вакансию."""
-    tags = []
+    """Собирает 7–10 хэштегов под конкретную вакансию. Брендовый — всегда первый."""
+    tags = [BRAND_HASHTAG]
 
     # 1. Базовые — всегда
     tags += ["#вакансии", "#работа", "#удаленка", "#работаиздома"]
@@ -110,7 +112,7 @@ def build_hashtags(details):
             seen.add(t)
             unique.append(t)
 
-    # Ограничиваем 10 хэштегами
+    # Ограничиваем 10 хэштегами (брендовый уже первый — точно попадёт)
     return " ".join(unique[:10])
 
 
