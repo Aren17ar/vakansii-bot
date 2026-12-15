@@ -26,6 +26,8 @@ jobs:
           playwright install --with-deps chromium
 
       - name: Запускаем бота
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
         run: python bot.py
 
       - name: Сохраняем список вакансий
