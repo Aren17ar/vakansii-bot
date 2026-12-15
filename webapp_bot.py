@@ -27,18 +27,18 @@ from yookassa import Configuration, Payment
 # =====================================================================
 # ⚠️ НАСТРОЙКИ БОТА
 # =====================================================================
-BOT_TOKEN = "9235980172:AAHqWF4v9cAKyCXTrWTsExTyIFgSA-Y2GjQ"
+BOT_TOKEN = os.environ["BOT_TOKEN"]
 WEB_APP_URL = "https://vakansii-bot.pages.dev/"
 CHANNEL_ID = "-1003893782273"
 CHANNEL_LINK = "https://t.me/vakansiidoma"
 OWNER_ID = 313971299
 
 # ТОКЕН ЮKASSA ДЛЯ TELEGRAM (Карты/ЮMoney)
-PROVIDER_TOKEN = "390540012:LIVE:106778"
+PROVIDER_TOKEN = os.environ["PROVIDER_TOKEN"]
 
 # --- НАСТРОЙКИ ДЛЯ СБП (ПРЯМОЙ API) ---
-YOOKASSA_SHOP_ID = "1560508"
-YOOKASSA_SECRET_KEY = "live_jq5mHmjXduDeXy2G28-acuZWwgHbFkWB91AEIPdgHU34"
+YOOKASSA_SHOP_ID = os.environ["YOOKASSA_SHOP_ID"]
+YOOKASSA_SECRET_KEY = os.environ["YOOKASSA_SECRET_KEY"]
 # =====================================================================
 
 BRAND_HASHTAG = "#vakansiidoma"
