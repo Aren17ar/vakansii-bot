@@ -28,6 +28,7 @@ jobs:
       - name: Запускаем бота
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ALLOW_OUTSIDE_WINDOW: ${{ github.event_name == 'workflow_dispatch' }}
         run: python bot.py
 
       - name: Сохраняем список вакансий
