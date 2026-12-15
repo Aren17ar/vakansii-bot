@@ -298,7 +298,8 @@ async def generate_vacancy_image(page, details, index):
 async def main():
     moscow_tz = ZoneInfo("Europe/Moscow")
     now = datetime.now(moscow_tz)
-    if not (6 <= now.hour < 17):
+    allow_outside_window = os.getenv("ALLOW_OUTSIDE_WINDOW", "").lower() == "true"
+    if not (6 <= now.hour < 17) and not allow_outside_window:
         print(f"Время по Москве: {now.strftime('%H:%M')}. Нерабочее время. Выхожу.")
         return
 
