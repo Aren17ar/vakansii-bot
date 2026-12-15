@@ -391,9 +391,19 @@ async def invite_friend(message: types.Message):
         f"<b>Premium на 3 дня</b>!\n"
         f"Друг засчитывается, когда запустит бота по ссылке и подпишется на канал.\n\n"
         f"{progress_text}\n\n"
-        f"Твоя ссылка:\n<code>{invite_link}</code>"
+        f"Твоя ссылка:\n<a href='{invite_link}'>Открыть приглашение</a>"
     )
-    await message.answer(text)
+    share_text = "Попробуй бота с удалёнными вакансиями. За 10 новых пользователей по моей ссылке я получу 3 дня Premium."
+    share_url = (
+        "https://t.me/share/url?"
+        f"url={quote(invite_link, safe='')}&text={quote(share_text)}"
+    )
+    share_keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(text="📤 Поделиться приглашением", url=share_url)
+        ]]
+    )
+    await message.answer(text, reply_markup=share_keyboard)
 
 
 @dp.message(F.text == "🛠 Техподдержка и реклама")
