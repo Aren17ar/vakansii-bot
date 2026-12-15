@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 from aiogram import Bot
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.types import FSInputFile
+from aiogram.types import FSInputFile, InlineKeyboardMarkup, InlineKeyboardButton
 
 # =====================================================================
 # ⚠️ НАСТРОЙКИ
@@ -355,7 +355,14 @@ async def main():
             try:
                 image_path = await generate_vacancy_image(page, details, idx)
                 photo = FSInputFile(image_path)
-                await bot.send_photo(chat_id=CHANNEL_ID, photo=photo, caption=caption)
+                await bot.send_photo(
+                    chat_id=CHANNEL_ID,
+                    photo=photo,
+                    caption=caption,
+                    reply_markup=InlineKeyboardMarkup(
+                        inline_keyboard=[[InlineKeyboardButton(text="🔎 Найти вакансии под себя", url="https://t.me/v_rabotebot")]]
+                    ),
+                )
                 print(f"Отправлено: {details['title']}")
                 if os.path.exists(image_path):
                     os.remove(image_path)
