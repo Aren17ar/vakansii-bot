@@ -351,7 +351,8 @@ async def main():
                 f"✅ Опыт: {details['experience']}\n\n"
                 f"📝 <b>Краткое описание:</b>\n{details['description']}\n\n"
                 f"🔗 <a href='{details['link']}'>Откликнуться на hh.ru</a>\n\n"
-                f"{hashtags}"
+                f"{hashtags}\\n\\n"
+                f"⚠️ <b>Проверяйте работодателя и условия</b>: среди вакансий могут встречаться мошенники. Администрация канала не несёт ответственности за действия работодателей."
             )
             try:
                 image_path = await generate_vacancy_image(page, details, idx)
