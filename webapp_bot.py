@@ -142,6 +142,114 @@ def save_json(file, data):
         json.dump(data, f)
 
 
+REFERRAL_REWARD_COUNT = 10
+REFERRAL_REWARD_DAYS = 3
+REFERRAL_LOCK = asyncio.Lock()
+
+
+async def remember_referral_start(user_id: str, referrer_id: str | None = None):
+    async with REFERRAL_LOCK:
+        referrals = load_json(REFERRALS_FILE)
+        pending = referrals.setdefault("pending_referrals", {})
+        invited = referrals.setdefault("invited_users", [])
+        known = referrals.setdefault("known_users", [])
+
+        if user_id in pending or user_id in invited or user_id in known:
+            return
+
+        existing_user = user_id in load_json(LIMITS_FILE) or user_id in load_json(HISTORY_FILE)
+        valid_referrer = (
+            referrer_id
+            and referrer_id.isdigit()
+            and referrer_id != user_id
+        )
+
+        if existing_user or not valid_referrer:
+            known.append(user_id)
+        else:
+            pending[user_id] = referrer_id
+
+        save_json(REFERRALS_FILE, referrals)
+
+
+async def grant_referral_reward(user_id: str):
+    today = datetime.now().date()
+    limits = load_json(LIMITS_FILE)
+    user_data = limits.get(user_id, {})
+    current_tier = user_data.get("tier", "free")
+
+    try:
+        current_expiry = datetime.strptime(user_data.get("expires_at", ""), "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        current_expiry = today
+
+    if current_tier != "free" and current_expiry >= today:
+        expiry = current_expiry + timedelta(days=REFERRAL_REWARD_DAYS)
+        granted_tier = current_tier
+    else:
+        expiry = today + timedelta(days=REFERRAL_REWARD_DAYS)
+        granted_tier = "premium"
+
+    user_data.update({
+        "tier": granted_tier,
+        "count": 0,
+        "date": today.strftime("%Y-%m-%d"),
+        "expires_at": expiry.strftime("%Y-%m-%d"),
+    })
+    limits[user_id] = user_data
+    save_json(LIMITS_FILE, limits)
+
+    try:
+        await bot.send_message(
+            int(user_id),
+            f"🎉 Ты пригласил 10 новых пользователей! Бонус начислен: "
+            f"<b>{'VIP' if granted_tier == 'vip' else 'Premium'} до {user_data['expires_at']}</b>."
+        )
+    except Exception:
+        pass
+
+
+async def complete_pending_referral(user_id: str):
+    reward_referrer = None
+
+    async with REFERRAL_LOCK:
+        referrals = load_json(REFERRALS_FILE)
+        pending = referrals.setdefault("pending_referrals", {})
+        referrer_id = pending.pop(user_id, None)
+        if not referrer_id:
+            return False
+
+        invited = referrals.setdefault("invited_users", [])
+        known = referrals.setdefault("known_users", [])
+        if (
+            user_id == referrer_id
+            or user_id in invited
+            or user_id in load_json(LIMITS_FILE)
+            or user_id in load_json(HISTORY_FILE)
+        ):
+            if user_id not in known:
+                known.append(user_id)
+            save_json(REFERRALS_FILE, referrals)
+            return False
+
+        invited.append(user_id)
+        known.append(user_id)
+        inviter_list = referrals.setdefault(referrer_id, [])
+        if user_id not in inviter_list:
+            inviter_list.append(user_id)
+
+        rewarded = referrals.setdefault("rewarded_users", [])
+        if len(inviter_list) >= REFERRAL_REWARD_COUNT and referrer_id not in rewarded:
+            rewarded.append(referrer_id)
+            reward_referrer = referrer_id
+
+        save_json(REFERRALS_FILE, referrals)
+
+    if reward_referrer:
+        await grant_referral_reward(reward_referrer)
+    return True
+
+
 async def is_subscribed(user_id: int) -> bool:
     try:
         member = await bot.get_chat_member(chat_id=CHANNEL_ID, user_id=user_id)
@@ -232,34 +340,27 @@ def get_tariffs_text():
 
 @dp.message(CommandStart(deep_link=True))
 async def start_cmd_deeplink(message: types.Message, command: CommandObject):
-    referrer_id = command.args
+    user_id = str(message.from_user.id)
+    await remember_referral_start(user_id, command.args)
+
     if not await is_subscribed(message.from_user.id):
         await message.answer("👋 Привет! Подпишись на наш канал 👇", reply_markup=get_subscribe_keyboard())
         return
 
-    user_id = str(message.from_user.id)
-    if referrer_id and referrer_id != user_id:
-        referrals = load_json(REFERRALS_FILE)
-        if user_id not in referrals.get("invited_users", []):
-            referrals.setdefault("invited_users", []).append(user_id)
-            referrals.setdefault(referrer_id, []).append(user_id)
-            save_json(REFERRALS_FILE, referrals)
-
-            if len(referrals[referrer_id]) >= 10:
-                await grant_tariff(referrer_id, "premium_3days")
-                try:
-                    await bot.send_message(int(referrer_id), "🎉 Вы пригласили 10 друзей и получили Premium на 3 дня!")
-                except Exception:
-                    pass
-
+    await complete_pending_referral(user_id)
     await message.answer("👋 Привет! Настрой фильтры в приложении 👇", reply_markup=get_main_keyboard())
 
 
 @dp.message(CommandStart())
 async def start_cmd(message: types.Message):
+    user_id = str(message.from_user.id)
+    await remember_referral_start(user_id)
+
     if not await is_subscribed(message.from_user.id):
         await message.answer("👋 Привет! Подпишись на наш канал 👇", reply_markup=get_subscribe_keyboard())
         return
+
+    await complete_pending_referral(user_id)
     await message.answer("👋 Привет! Настрой фильтры в приложении 👇", reply_markup=get_main_keyboard())
 
 
@@ -273,11 +374,23 @@ async def invite_friend(message: types.Message):
     user_id = str(message.from_user.id)
     referrals = load_json(REFERRALS_FILE)
     invited_count = len(referrals.get(user_id, []))
+    bonus_received = user_id in referrals.get("rewarded_users", [])
     bot_info = await bot.get_me()
     invite_link = f"https://t.me/{bot_info.username}?start={user_id}"
+
+    if bonus_received:
+        progress_text = "✅ Бонус Premium на 3 дня уже начислен."
+    else:
+        progress_text = (
+            f"Прогресс: <b>{min(invited_count, REFERRAL_REWARD_COUNT)} / "
+            f"{REFERRAL_REWARD_COUNT}</b>"
+        )
+
     text = (
-        f"🎁 Пригласи <b>10 друзей</b> и получи <b>Premium на 3 дня</b>!\n\n"
-        f"Твой прогресс: <b>{invited_count} / 10</b>\n\n"
+        f"🎁 Пригласи <b>10 новых пользователей</b> и получи "
+        f"<b>Premium на 3 дня</b>!\n"
+        f"Друг засчитывается, когда запустит бота по ссылке и подпишется на канал.\n\n"
+        f"{progress_text}\n\n"
         f"Твоя ссылка:\n<code>{invite_link}</code>"
     )
     await message.answer(text)
@@ -291,6 +404,7 @@ async def support_and_ads(message: types.Message):
 @dp.callback_query(F.data == "check_sub")
 async def check_sub_callback(callback: types.CallbackQuery):
     if await is_subscribed(callback.from_user.id):
+        await complete_pending_referral(str(callback.from_user.id))
         await callback.message.delete()
         await callback.message.answer("✅ Подписка подтверждена!", reply_markup=get_main_keyboard())
     else:
